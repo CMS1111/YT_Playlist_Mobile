@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>YouTube Playlist Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Arial, sans-serif;
+            background: linear-gradient(135deg, #0a0e0f 0%, #0d1b1e 100%);
+            color: #e8f4f8;
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 24px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            background: rgba(13, 27, 30, 0.6);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 24px;
+            padding-bottom: 56.25%;
+            background: linear-gradient(145deg, #0d1b1e, #1a2b2e);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 217, 163, 0.15);
+            border: 1px solid rgba(0, 217, 163, 0.1);
+        }
+
+        #player {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+        }
+
+        .controls {
+            max-width: 1200px;
+            margin: 0 auto;
+            width: 100%;
+            background: linear-gradient(145deg, #1a2b2e, #0d1b1e);
+            padding: 20px 24px;
+            border-radius: 16px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(78, 204, 163, 0.2);
+        }
+
+        .controls button {
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            color: #0a0e0f;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(0, 217, 163, 0.3);
+            touch-action: manipulation;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .controls button:hover {
+            background: linear-gradient(135deg, #4ecca3, #00d9a3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 217, 163, 0.4);
+        }
+
+        .controls button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(0, 217, 163, 0.3);
+        }
+
+        .controls button.active {
+            background: linear-gradient(135deg, #ffa726, #ffb74d);
+            box-shadow: 0 4px 12px rgba(255, 167, 38, 0.4);
+        }
+
+        .controls button.active:hover {
+            background: linear-gradient(135deg, #ffb74d, #ffa726);
+        }
+
+        .controls button:disabled {
+            background: linear-gradient(135deg, #2a3a3d, #1a2528);
+            color: #5a6a6d;
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Toggle Switch - Modernized */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: rgba(0, 217, 163, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 217, 163, 0.2);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 56px;
+            height: 28px;
+            background: linear-gradient(145deg, #2a3a3d, #1a2528);
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+            touch-action: manipulation;
+        }
+
+        .toggle-switch.active {
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            box-shadow: 0 2px 12px rgba(0, 217, 163, 0.4);
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 22px;
+            height: 22px;
+            background: linear-gradient(145deg, #e8f4f8, #ffffff);
+            border-radius: 50%;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .toggle-switch.active .toggle-slider {
+            transform: translateX(28px);
+            background: linear-gradient(145deg, #ffffff, #e8f4f8);
+        }
+
+        .toggle-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #00d9a3;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .sidebar {
+            width: 420px;
+            background: linear-gradient(180deg, #0d1b1e 0%, #0a0e0f 100%);
+            display: flex;
+            flex-direction: column;
+            border-left: 2px solid rgba(0, 217, 163, 0.2);
+            box-shadow: -4px 0 24px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            background: linear-gradient(145deg, #1a2b2e, #0d1b1e);
+            border-bottom: 2px solid rgba(78, 204, 163, 0.2);
+        }
+
+        .sidebar-header h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #00d9a3;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .url-input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .url-input-container input {
+            flex: 1;
+            padding: 12px 16px;
+            background: rgba(10, 14, 15, 0.8);
+            border: 2px solid rgba(0, 217, 163, 0.3);
+            border-radius: 12px;
+            color: #e8f4f8;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .url-input-container input:focus {
+            outline: none;
+            border-color: #00d9a3;
+            box-shadow: 0 0 0 3px rgba(0, 217, 163, 0.1);
+            background: rgba(10, 14, 15, 1);
+        }
+
+        .url-input-container input::placeholder {
+            color: #5a6a6d;
+        }
+
+        .url-input-container button {
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            color: #0a0e0f;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            white-space: nowrap;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0, 217, 163, 0.3);
+            touch-action: manipulation;
+        }
+
+        .url-input-container button:hover {
+            background: linear-gradient(135deg, #4ecca3, #00d9a3);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 217, 163, 0.4);
+        }
+
+        .url-input-container button:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 8px rgba(0, 217, 163, 0.3);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .action-buttons button {
+            flex: 1;
+            min-width: 100px;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #1a2b2e, #0d1b1e);
+            color: #00d9a3;
+            border: 2px solid rgba(0, 217, 163, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            touch-action: manipulation;
+        }
+
+        .action-buttons button:hover {
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            color: #0a0e0f;
+            border-color: #00d9a3;
+            transform: translateY(-1px);
+        }
+
+        .action-buttons button:active {
+            transform: translateY(0);
+        }
+
+        .playlist {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px;
+        }
+
+        .playlist-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: linear-gradient(145deg, #1a2b2e, #0d1b1e);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid rgba(0, 217, 163, 0.1);
+            touch-action: pan-y;
+        }
+
+        .playlist-item:hover {
+            background: linear-gradient(145deg, #0d1b1e, #1a2b2e);
+            border-color: rgba(0, 217, 163, 0.3);
+            transform: translateX(4px);
+        }
+
+        .playlist-item.current {
+            border-color: #00d9a3;
+            box-shadow: 0 4px 16px rgba(0, 217, 163, 0.3);
+        }
+
+        .playlist-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.95);
+        }
+
+        .playlist-item.touch-dragging {
+            opacity: 0.8;
+            transform: scale(1.05);
+            z-index: 1000;
+            position: relative;
+            box-shadow: 0 8px 24px rgba(0, 217, 163, 0.5);
+        }
+
+        .drag-handle {
+            cursor: grab;
+            color: #4ecca3;
+            font-size: 20px;
+            padding: 4px;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .drag-handle:active {
+            cursor: grabbing;
+        }
+
+        .thumbnail {
+            width: 80px;
+            height: 45px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid rgba(78, 204, 163, 0.2);
+        }
+
+        .video-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .video-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #e8f4f8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .video-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .video-actions button {
+            padding: 8px 12px;
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            color: #0a0e0f;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            touch-action: manipulation;
+        }
+
+        .video-actions button:hover {
+            background: linear-gradient(135deg, #4ecca3, #00d9a3);
+            transform: scale(1.05);
+        }
+
+        .video-actions button:active {
+            transform: scale(0.95);
+        }
+
+        .video-actions button.remove {
+            background: linear-gradient(135deg, #ff5252, #ff6b6b);
+        }
+
+        .video-actions button.remove:hover {
+            background: linear-gradient(135deg, #ff6b6b, #ff5252);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #5a6a6d;
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        /* Collapse toggle button for mobile */
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #00d9a3, #4ecca3);
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 4px 16px rgba(0, 217, 163, 0.5);
+            font-size: 24px;
+            color: #0a0e0f;
+            touch-action: manipulation;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-toggle:active {
+            transform: scale(0.95);
+        }
+
+        /* Mobile overlay */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .sidebar-overlay.active {
+            opacity: 1;
+        }
+
+        /* Mobile Responsive Styles */
+        @media screen and (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+
+            .main-content {
+                padding: 12px;
+                padding-bottom: 80px;
+            }
+
+            .video-container {
+                margin-bottom: 16px;
+                border-radius: 12px;
+            }
+
+            .controls {
+                padding: 12px 16px;
+                gap: 8px;
+                border-radius: 12px;
+            }
+
+            .controls button {
+                padding: 10px 16px;
+                font-size: 13px;
+                min-width: 80px;
+            }
+
+            .toggle-container {
+                padding: 6px 12px;
+                gap: 8px;
+            }
+
+            .toggle-label {
+                font-size: 12px;
+            }
+
+            .sidebar {
+                position: fixed;
+                top: 0;
+                right: 0;
+                width: 100%;
+                max-width: 400px;
+                height: 100%;
+                height: 100dvh;
+                transform: translateX(100%);
+                z-index: 1000;
+                border-left: none;
+                box-shadow: -8px 0 32px rgba(0, 0, 0, 0.6);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-header {
+                padding: 16px;
+                padding-top: max(16px, env(safe-area-inset-top));
+            }
+
+            .sidebar-header h2 {
+                font-size: 18px;
+                margin-bottom: 16px;
+            }
+
+            .url-input-container {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .url-input-container input {
+                width: 100%;
+                font-size: 16px;
+            }
+
+            .url-input-container button {
+                width: 100%;
+                padding: 12px;
+            }
+
+            .action-buttons {
+                gap: 6px;
+            }
+
+            .action-buttons button {
+                flex: 1 1 calc(50% - 3px);
+                min-width: 0;
+                font-size: 12px;
+                padding: 10px 12px;
+            }
+
+            .playlist {
+                padding: 12px;
+                padding-bottom: max(12px, env(safe-area-inset-bottom));
+            }
+
+            .playlist-item {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .thumbnail {
+                width: 60px;
+                height: 34px;
+            }
+
+            .video-title {
+                font-size: 13px;
+            }
+
+            .video-actions {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .video-actions button {
+                padding: 6px 10px;
+                font-size: 11px;
+                width: 100%;
+            }
+
+            .sidebar-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                bottom: max(20px, env(safe-area-inset-bottom) + 10px);
+            }
+
+            .sidebar-overlay {
+                display: block;
+            }
+
+            .drag-handle {
+                font-size: 18px;
+            }
+        }
+
+        /* Extra small screens */
+        @media screen and (max-width: 480px) {
+            .sidebar {
+                max-width: 100%;
+            }
+
+            .controls button {
+                padding: 8px 12px;
+                font-size: 12px;
+                min-width: 70px;
+            }
+
+            .thumbnail {
+                width: 50px;
+                height: 28px;
+            }
+        }
+
+        /* Landscape mobile optimization */
+        @media screen and (max-width: 768px) and (orientation: landscape) {
+            .video-container {
+                max-height: 70vh;
+                padding-bottom: 0;
+                height: 70vh;
+            }
+
+            .main-content {
+                padding: 8px;
+            }
+        }
+
+        /* Safe area for notched devices */
+        @supports (padding: max(0px)) {
+            body {
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar-overlay"></div>
+    
+    <div class="main-content">
+        <div class="video-container">
+            <div id="player"></div>
+        </div>
+
+        <div class="controls">
+            <button id="previousBtn" disabled>⏮ Previous</button>
+            <button id="playPauseBtn" disabled>▶ Play</button>
+            <button id="nextBtn" disabled>⏭ Next</button>
+            <button id="repeatBtn">🔁 Off</button>
+            <div class="toggle-container">
+                <span class="toggle-label">Autoplay</span>
+                <div class="toggle-switch" id="autoplayToggle">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>📋 Playlist</h2>
+            <div class="url-input-container">
+                <input type="url" id="urlInput" placeholder="Paste YouTube URL" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="url">
+                <button id="addBtn">Add</button>
+            </div>
+            <div class="url-input-container">
+                <button id="pasteBtn">📋 Paste & Add</button>
+            </div>
+            <div class="action-buttons">
+                <button id="clearBtn">🗑️ Clear</button>
+                <button id="downloadBtn">💾 Export</button>
+                <button id="importBtn">📂 Import</button>
+            </div>
+        </div>
+        <div class="playlist" id="playlistContainer">
+            <div class="empty-state">
+                <p>📭 No videos yet</p>
+                <p style="font-size: 14px;">Add a YouTube URL to get started</p>
+            </div>
+        </div>
+    </div>
+
+    <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+
+    <input type="file" id="importFile" accept=".txt" style="display: none;">
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        const elements = {
+            player: null,
+            urlInput: document.getElementById('urlInput'),
+            addBtn: document.getElementById('addBtn'),
+            pasteBtn: document.getElementById('pasteBtn'),
+            playlistContainer: document.getElementById('playlistContainer'),
+            autoplayToggle: document.getElementById('autoplayToggle'),
+            previousBtn: document.getElementById('previousBtn'),
+            nextBtn: document.getElementById('nextBtn'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            repeatBtn: document.getElementById('repeatBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            downloadBtn: document.getElementById('downloadBtn'),
+            importBtn: document.getElementById('importBtn'),
+            importFile: document.getElementById('importFile'),
+            sidebarToggle: document.getElementById('sidebarToggle'),
+            sidebar: document.querySelector('.sidebar'),
+            sidebarOverlay: document.querySelector('.sidebar-overlay')
+        };
+
+        const state = {
+            playlist: [],
+            currentIndex: -1,
+            autoplay: true,
+            repeatMode: 'off',
+            isPlaying: false,
+            playerReady: false
+        };
+
+        // Mobile sidebar toggle
+        function toggleSidebar() {
+            elements.sidebar.classList.toggle('open');
+            elements.sidebarOverlay.classList.toggle('active');
+            document.body.style.overflow = elements.sidebar.classList.contains('open') ? 'hidden' : '';
+        }
+
+        elements.sidebarToggle.addEventListener('click', toggleSidebar);
+        elements.sidebarToggle.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            toggleSidebar();
+        }, { passive: false });
+
+        elements.sidebarOverlay.addEventListener('click', toggleSidebar);
+        elements.sidebarOverlay.addEventListener('touchstart', (e) => {
+            if (e.target === elements.sidebarOverlay) {
+                e.preventDefault();
+                toggleSidebar();
+            }
+        }, { passive: false });
+
+        // Prevent zoom on double-tap for buttons
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // YouTube API
+        let player;
+        
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                playerVars: {
+                    autoplay: 0,
+                    controls: 1,
+                    modestbranding: 1,
+                    rel: 0,
+                    playsinline: 1
+                },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange,
+                    'onError': onPlayerError
+                }
+            });
+            elements.player = player;
+        }
+
+        function onPlayerReady(event) {
+            state.playerReady = true;
+            console.log('Player ready');
+        }
+
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.ENDED) {
+                handleVideoEnd();
+            } else if (event.data === YT.PlayerState.PLAYING) {
+                state.isPlaying = true;
+                elements.playPauseBtn.textContent = '⏸ Pause';
+                elements.playPauseBtn.disabled = false;
+            } else if (event.data === YT.PlayerState.PAUSED) {
+                state.isPlaying = false;
+                elements.playPauseBtn.textContent = '▶ Play';
+            }
+        }
+
+        function onPlayerError(event) {
+            console.error('Player error:', event.data);
+            alert('Error playing video. It may be unavailable or restricted.');
+            
+            if (state.autoplay) {
+                setTimeout(() => playNext(), 1000);
+            }
+        }
+
+        function handleVideoEnd() {
+            if (state.repeatMode === 'one') {
+                player.seekTo(0);
+                player.playVideo();
+            } else if (state.autoplay || state.repeatMode === 'all') {
+                playNext();
+            } else {
+                state.isPlaying = false;
+                elements.playPauseBtn.textContent = '▶ Play';
+            }
+        }
+
+        async function fetchVideoInfo(videoId) {
+            try {
+                const response = await fetch(
+                    `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${videoId}`
+                );
+                
+                if (!response.ok) {
+                    throw new Error('Failed to fetch video info');
+                }
+                
+                const data = await response.json();
+                
+                return {
+                    title: data.title || 'Unknown Title',
+                    thumbnail: data.thumbnail_url || `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`
+                };
+            } catch (error) {
+                console.error('Error fetching video info:', error);
+                return {
+                    title: 'Unknown Title',
+                    thumbnail: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`
+                };
+            }
+        }
+
+        function extractVideoId(url) {
+            if (!url || typeof url !== 'string') return null;
+            
+            url = url.trim();
+            const patterns = [
+                /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+                /^([a-zA-Z0-9_-]{11})$/
+            ];
+            
+            for (const pattern of patterns) {
+                const match = url.match(pattern);
+                if (match) return match[1];
+            }
+            
+            return null;
+        }
+
+        function isValidPlaylist(playlist) {
+            if (!Array.isArray(playlist) || playlist.length > 1000) return false;
+            
+            return playlist.every(item => 
+                item && 
+                typeof item === 'object' &&
+                typeof item.id === 'string' &&
+                /^[a-zA-Z0-9_-]{11}$/.test(item.id) &&
+                typeof item.url === 'string' &&
+                typeof item.title === 'string'
+            );
+        }
+
+        function truncateTitle(title, maxLength = 60) {
+            if (!title) return 'Unknown Title';
+            return title.length > maxLength ? title.substring(0, maxLength) + '...' : title;
+        }
+
+        async function addVideo(url) {
+            const videoId = extractVideoId(url);
+            
+            if (!videoId) {
+                alert('Invalid YouTube URL');
+                return;
+            }
+            
+            if (state.playlist.length >= 1000) {
+                alert('Playlist is full (max 1000 videos)');
+                return;
+            }
+            
+            if (state.playlist.some(v => v.id === videoId)) {
+                alert('Video already in playlist');
+                return;
+            }
+            
+            elements.addBtn.disabled = true;
+            elements.addBtn.textContent = 'Adding...';
+            
+            try {
+                const info = await fetchVideoInfo(videoId);
+                
+                state.playlist.push({
+                    id: videoId,
+                    url: `https://www.youtube.com/watch?v=${videoId}`,
+                    title: truncateTitle(info.title),
+                    fullTitle: info.title,
+                    thumbnail: info.thumbnail
+                });
+                
+                savePlaylist();
+                renderPlaylist();
+                elements.urlInput.value = '';
+                
+                if (state.playlist.length === 1 && state.playerReady) {
+                    playVideo(0);
+                }
+            } catch (error) {
+                alert('Failed to add video');
+                console.error('Error adding video:', error);
+            } finally {
+                elements.addBtn.disabled = false;
+                elements.addBtn.textContent = 'Add';
+            }
+        }
+
+        async function pasteAndAdd() {
+            try {
+                const text = await navigator.clipboard.readText();
+                if (text) {
+                    await addVideo(text);
+                }
+            } catch (error) {
+                alert('Failed to paste from clipboard. Please paste manually.');
+                console.error('Clipboard error:', error);
+            }
+        }
+
+        function playVideo(index) {
+            if (index < 0 || index >= state.playlist.length || !state.playerReady) return;
+            
+            const video = state.playlist[index];
+            state.currentIndex = index;
+            
+            player.loadVideoById(video.id);
+            renderPlaylist();
+            updateNavigationButtons();
+            
+            // Close sidebar on mobile after selecting
+            if (window.innerWidth <= 768) {
+                setTimeout(() => {
+                    if (elements.sidebar.classList.contains('open')) {
+                        toggleSidebar();
+                    }
+                }, 300);
+            }
+        }
+
+        function removeVideo(index) {
+            if (index < 0 || index >= state.playlist.length) return;
+            
+            const wasCurrentVideo = index === state.currentIndex;
+            const wasBeforeCurrent = index < state.currentIndex;
+            
+            state.playlist.splice(index, 1);
+            
+            if (wasCurrentVideo) {
+                if (state.playlist.length > 0) {
+                    const newIndex = Math.min(index, state.playlist.length - 1);
+                    state.currentIndex = newIndex;
+                    playVideo(newIndex);
+                } else {
+                    stopVideo();
+                }
+            } else if (wasBeforeCurrent) {
+                state.currentIndex--;
+            }
+            
+            savePlaylist();
+            renderPlaylist();
+            updateNavigationButtons();
+        }
+
+        function playNext() {
+            if (state.playlist.length === 0) return;
+            
+            let nextIndex;
+            if (state.repeatMode === 'all' && state.currentIndex === state.playlist.length - 1) {
+                nextIndex = 0;
+            } else {
+                nextIndex = state.currentIndex + 1;
+            }
+            
+            if (nextIndex < state.playlist.length) {
+                playVideo(nextIndex);
+            }
+        }
+
+        function playPrevious() {
+            if (state.playlist.length === 0) return;
+            
+            let prevIndex = state.currentIndex - 1;
+            if (prevIndex < 0 && state.repeatMode === 'all') {
+                prevIndex = state.playlist.length - 1;
+            }
+            
+            if (prevIndex >= 0) {
+                playVideo(prevIndex);
+            }
+        }
+
+        function togglePlayPause() {
+            if (!state.playerReady || state.currentIndex === -1) return;
+            
+            if (state.isPlaying) {
+                player.pauseVideo();
+            } else {
+                player.playVideo();
+            }
+        }
+
+        function toggleAutoplay() {
+            state.autoplay = !state.autoplay;
+            elements.autoplayToggle.classList.toggle('active', state.autoplay);
+        }
+
+        function cycleRepeatMode() {
+            const modes = ['off', 'all', 'one'];
+            const currentModeIndex = modes.indexOf(state.repeatMode);
+            state.repeatMode = modes[(currentModeIndex + 1) % modes.length];
+            
+            const labels = {
+                'off': '🔁 Off',
+                'all': '🔁 All',
+                'one': '🔂 One'
+            };
+            
+            elements.repeatBtn.textContent = labels[state.repeatMode];
+            elements.repeatBtn.classList.toggle('active', state.repeatMode !== 'off');
+        }
+
+        function stopVideo() {
+            state.currentIndex = -1;
+            state.isPlaying = false;
+            
+            if (state.playerReady) {
+                player.stopVideo();
+            }
+            
+            elements.playPauseBtn.textContent = '▶ Play';
+            elements.playPauseBtn.disabled = true;
+            
+            renderPlaylist();
+            updateNavigationButtons();
+        }
+
+        function updateNavigationButtons() {
+            const hasPrevious = state.currentIndex > 0 || 
+                              (state.repeatMode === 'all' && state.playlist.length > 0);
+            const hasNext = state.currentIndex < state.playlist.length - 1 ||
+                          (state.repeatMode === 'all' && state.playlist.length > 0);
+            
+            elements.previousBtn.disabled = !hasPrevious;
+            elements.nextBtn.disabled = !hasNext;
+        }
+
+        function renderPlaylist() {
+            if (state.playlist.length === 0) {
+                elements.playlistContainer.innerHTML = `
+                    <div class="empty-state">
+                        <p>📭 No videos yet</p>
+                        <p style="font-size: 14px;">Add a YouTube URL to get started</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const html = state.playlist.map((video, index) => {
+                const isCurrent = index === state.currentIndex;
+                return `
+                    <div class="playlist-item ${isCurrent ? 'current' : ''}" 
+                         data-index="${index}"
+                         draggable="true">
+                        <span class="drag-handle">☰</span>
+                        <img src="${video.thumbnail}" alt="${video.title}" class="thumbnail" loading="lazy">
+                        <div class="video-info">
+                            <div class="video-title" title="${video.fullTitle || video.title}">${video.title}</div>
+                        </div>
+                        <div class="video-actions">
+                            <button data-action="play" data-index="${index}">▶</button>
+                            <button data-action="remove" data-index="${index}" class="remove">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            elements.playlistContainer.innerHTML = html;
+            attachDragListeners();
+            attachTouchDragListeners();
+        }
+
+        let draggedElement = null;
+        let draggedIndex = null;
+
+        function attachDragListeners() {
+            const items = document.querySelectorAll('.playlist-item');
+            
+            items.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragover', handleDragOver);
+                item.addEventListener('drop', handleDrop);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            draggedIndex = parseInt(this.dataset.index);
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedIndex);
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            e.preventDefault();
+            
+            const dropIndex = parseInt(this.dataset.index);
+            
+            if (draggedIndex !== null && draggedIndex !== dropIndex && 
+                draggedIndex >= 0 && draggedIndex < state.playlist.length &&
+                dropIndex >= 0 && dropIndex < state.playlist.length) {
+                
+                const draggedVideo = state.playlist[draggedIndex];
+                state.playlist.splice(draggedIndex, 1);
+                state.playlist.splice(dropIndex, 0, draggedVideo);
+                
+                if (state.currentIndex === draggedIndex) {
+                    state.currentIndex = dropIndex;
+                } else if (draggedIndex < state.currentIndex && dropIndex >= state.currentIndex) {
+                    state.currentIndex--;
+                } else if (draggedIndex > state.currentIndex && dropIndex <= state.currentIndex) {
+                    state.currentIndex++;
+                }
+                
+                savePlaylist();
+                renderPlaylist();
+            }
+            
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            draggedElement = null;
+            draggedIndex = null;
+        }
+
+        // Touch-based drag and drop for mobile
+        let touchDragState = {
+            isDragging: false,
+            startY: 0,
+            startX: 0,
+            currentElement: null,
+            draggedIndex: null,
+            scrollOffset: 0
+        };
+
+        function attachTouchDragListeners() {
+            const handles = document.querySelectorAll('.drag-handle');
+            
+            handles.forEach(handle => {
+                handle.addEventListener('touchstart', handleTouchStart, { passive: false });
+            });
+        }
+
+        function handleTouchStart(e) {
+            const item = e.target.closest('.playlist-item');
+            if (!item) return;
+
+            e.preventDefault();
+            
+            const touch = e.touches[0];
+            touchDragState = {
+                isDragging: true,
+                startY: touch.clientY,
+                startX: touch.clientX,
+                currentElement: item,
+                draggedIndex: parseInt(item.dataset.index),
+                scrollOffset: elements.playlistContainer.scrollTop
+            };
+
+            item.classList.add('touch-dragging');
+            
+            document.addEventListener('touchmove', handleTouchMove, { passive: false });
+            document.addEventListener('touchend', handleTouchEnd, { passive: false });
+        }
+
+        function handleTouchMove(e) {
+            if (!touchDragState.isDragging) return;
+            
+            e.preventDefault();
+            
+            const touch = e.touches[0];
+            const deltaY = touch.clientY - touchDragState.startY;
+            
+            // Check if we should swap positions
+            const items = Array.from(document.querySelectorAll('.playlist-item'));
+            const currentRect = touchDragState.currentElement.getBoundingClientRect();
+            
+            for (const item of items) {
+                if (item === touchDragState.currentElement) continue;
+                
+                const rect = item.getBoundingClientRect();
+                const itemIndex = parseInt(item.dataset.index);
+                
+                // Check if touch is over this item
+                if (touch.clientY > rect.top && touch.clientY < rect.bottom) {
+                    // Swap in array
+                    if (touchDragState.draggedIndex !== itemIndex) {
+                        const draggedVideo = state.playlist[touchDragState.draggedIndex];
+                        state.playlist.splice(touchDragState.draggedIndex, 1);
+                        state.playlist.splice(itemIndex, 0, draggedVideo);
+                        
+                        // Update current index if needed
+                        if (state.currentIndex === touchDragState.draggedIndex) {
+                            state.currentIndex = itemIndex;
+                        } else if (touchDragState.draggedIndex < state.currentIndex && itemIndex >= state.currentIndex) {
+                            state.currentIndex--;
+                        } else if (touchDragState.draggedIndex > state.currentIndex && itemIndex <= state.currentIndex) {
+                            state.currentIndex++;
+                        }
+                        
+                        touchDragState.draggedIndex = itemIndex;
+                        renderPlaylist();
+                        
+                        // Re-add dragging class and event listeners
+                        const newCurrentElement = document.querySelector(`.playlist-item[data-index="${itemIndex}"]`);
+                        if (newCurrentElement) {
+                            newCurrentElement.classList.add('touch-dragging');
+                            touchDragState.currentElement = newCurrentElement;
+                        }
+                        
+                        document.addEventListener('touchmove', handleTouchMove, { passive: false });
+                        document.addEventListener('touchend', handleTouchEnd, { passive: false });
+                    }
+                    break;
+                }
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (!touchDragState.isDragging) return;
+            
+            e.preventDefault();
+            
+            if (touchDragState.currentElement) {
+                touchDragState.currentElement.classList.remove('touch-dragging');
+            }
+            
+            savePlaylist();
+            
+            document.removeEventListener('touchmove', handleTouchMove);
+            document.removeEventListener('touchend', handleTouchEnd);
+            
+            touchDragState = {
+                isDragging: false,
+                startY: 0,
+                startX: 0,
+                currentElement: null,
+                draggedIndex: null,
+                scrollOffset: 0
+            };
+        }
+
+        function clearPlaylist() {
+            if (state.playlist.length === 0) return;
+            if (confirm('Clear all videos from playlist?')) {
+                stopVideo();
+                state.playlist = [];
+                savePlaylist();
+                renderPlaylist();
+            }
+        }
+
+        function downloadPlaylist() {
+            if (state.playlist.length === 0) {
+                alert('Playlist is empty');
+                return;
+            }
+
+            const urls = state.playlist.map(v => v.url).join('\n');
+            const blob = new Blob([urls], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'youtube_playlist.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importPlaylist() {
+            elements.importFile.click();
+        }
+
+        elements.importFile.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (file.size > 1024 * 1024) {
+                alert('File too large (max 1MB)');
+                elements.importFile.value = '';
+                return;
+            }
+
+            try {
+                const text = await file.text();
+                const urls = text.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line && !line.startsWith('#'))
+                    .slice(0, 1000);
+                
+                let addedCount = 0;
+                for (const url of urls) {
+                    if (state.playlist.length >= 1000) break;
+                    
+                    const videoId = extractVideoId(url);
+                    if (videoId && !state.playlist.some(v => v.id === videoId)) {
+                        const info = await fetchVideoInfo(videoId);
+                        state.playlist.push({
+                            id: videoId,
+                            url: `https://www.youtube.com/watch?v=${videoId}`,
+                            title: truncateTitle(info.title),
+                            fullTitle: info.title,
+                            thumbnail: info.thumbnail
+                        });
+                        addedCount++;
+                    }
+                }
+
+                if (addedCount > 0) {
+                    savePlaylist();
+                    renderPlaylist();
+                }
+            } catch (error) {
+                alert('Error reading file');
+                console.error('Import error:', error);
+            }
+            
+            elements.importFile.value = '';
+        });
+
+        function savePlaylist() {
+            try {
+                localStorage.setItem('youtube_playlist', JSON.stringify(state.playlist));
+            } catch (error) {
+                console.error('Failed to save playlist:', error);
+                if (error.name === 'QuotaExceededError') {
+                    alert('Storage quota exceeded. Please remove some videos.');
+                }
+            }
+        }
+
+        function loadPlaylist() {
+            try {
+                const saved = localStorage.getItem('youtube_playlist');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (isValidPlaylist(parsed)) {
+                        state.playlist = parsed;
+                        renderPlaylist();
+                    } else {
+                        console.warn('Invalid playlist data, ignoring');
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load playlist:', error);
+            }
+        }
+
+        // Event Listeners
+        elements.addBtn.addEventListener('click', () => addVideo(elements.urlInput.value));
+        elements.pasteBtn.addEventListener('click', pasteAndAdd);
+        
+        // Handle Enter key with proper mobile keyboard support
+        elements.urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addVideo(elements.urlInput.value);
+                elements.urlInput.blur(); // Close mobile keyboard
+            }
+        });
+        
+        elements.autoplayToggle.addEventListener('click', toggleAutoplay);
+        elements.previousBtn.addEventListener('click', playPrevious);
+        elements.nextBtn.addEventListener('click', playNext);
+        elements.playPauseBtn.addEventListener('click', togglePlayPause);
+        elements.repeatBtn.addEventListener('click', cycleRepeatMode);
+        elements.clearBtn.addEventListener('click', clearPlaylist);
+        elements.downloadBtn.addEventListener('click', downloadPlaylist);
+        elements.importBtn.addEventListener('click', importPlaylist);
+
+        // Event delegation for playlist actions
+        elements.playlistContainer.addEventListener('click', (e) => {
+            const button = e.target.closest('button[data-action]');
+            if (!button) return;
+            
+            const action = button.dataset.action;
+            const index = parseInt(button.dataset.index);
+            
+            if (action === 'play') {
+                playVideo(index);
+            } else if (action === 'remove') {
+                removeVideo(index);
+            }
+        });
+
+        // Keyboard shortcuts (desktop only)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlayPause();
+            }
+        });
+
+        // Handle window resize for responsive behavior
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(() => {
+                // Close sidebar on desktop if accidentally left open
+                if (window.innerWidth > 768 && elements.sidebar.classList.contains('open')) {
+                    toggleSidebar();
+                }
+            }, 250);
+        });
+
+        // Initialize
+        elements.autoplayToggle.classList.toggle('active', state.autoplay);
+        loadPlaylist();
+    </script>
+</body>
+</html>
