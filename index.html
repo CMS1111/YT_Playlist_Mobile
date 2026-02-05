@@ -23,7 +23,6 @@
             height: 100vh;
             height: 100dvh;
             overflow: hidden;
-            touch-action: pan-y;
         }
 
         .main-content {
@@ -446,10 +445,12 @@
             z-index: 999;
             opacity: 0;
             transition: opacity 0.3s ease;
+            pointer-events: none;
         }
 
         .sidebar-overlay.active {
             opacity: 1;
+            pointer-events: auto;
         }
 
         /* Mobile Responsive Styles */
@@ -719,7 +720,10 @@
 
         elements.sidebarToggle.addEventListener('click', toggleSidebar);
 
-        elements.sidebarOverlay.addEventListener('click', toggleSidebar);
+        elements.sidebarOverlay.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleSidebar();
+        });
 
         // YouTube API
         let player;
@@ -1152,8 +1156,12 @@
         function handleTouchStart(e) {
             const item = e.target.closest('.playlist-item');
             if (!item) return;
+            
+            // Only allow dragging from the handle itself
+            if (!e.target.classList.contains('drag-handle')) return;
 
             e.preventDefault();
+            e.stopPropagation();
             
             const touch = e.touches[0];
             touchDragState = {
@@ -1175,6 +1183,7 @@
             if (!touchDragState.isDragging) return;
             
             e.preventDefault();
+            e.stopPropagation();
             
             const touch = e.touches[0];
             const deltaY = touch.clientY - touchDragState.startY;
@@ -1228,6 +1237,7 @@
             if (!touchDragState.isDragging) return;
             
             e.preventDefault();
+            e.stopPropagation();
             
             if (touchDragState.currentElement) {
                 touchDragState.currentElement.classList.remove('touch-dragging');
@@ -1235,6 +1245,7 @@
             
             savePlaylist();
             
+            // Ensure cleanup happens before resetting state
             document.removeEventListener('touchmove', handleTouchMove);
             document.removeEventListener('touchend', handleTouchEnd);
             
