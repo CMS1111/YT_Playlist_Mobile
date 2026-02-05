@@ -718,28 +718,8 @@
         }
 
         elements.sidebarToggle.addEventListener('click', toggleSidebar);
-        elements.sidebarToggle.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            toggleSidebar();
-        }, { passive: false });
 
         elements.sidebarOverlay.addEventListener('click', toggleSidebar);
-        elements.sidebarOverlay.addEventListener('touchstart', (e) => {
-            if (e.target === elements.sidebarOverlay) {
-                e.preventDefault();
-                toggleSidebar();
-            }
-        }, { passive: false });
-
-        // Prevent zoom on double-tap for buttons
-        let lastTouchEnd = 0;
-        document.addEventListener('touchend', (e) => {
-            const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
-                e.preventDefault();
-            }
-            lastTouchEnd = now;
-        }, false);
 
         // YouTube API
         let player;
